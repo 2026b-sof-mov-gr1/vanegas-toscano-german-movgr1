@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "948258277084",
+    "project_id": "gvt2026bmovgr1",
+    "storage_bucket": "gvt2026bmovgr1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:948258277084:android:6f9d9bfac6188d1dd09619",
+        "android_client_info": {
+          "package_name": "com.example.gvt2026bmovgr1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAAEthCoqoSgH2WiUCC8IHcOc4JQJls5rw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

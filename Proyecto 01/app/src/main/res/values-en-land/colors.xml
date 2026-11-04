@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="color_fondo_dinamico">#09C15A</color>
+    <color name="color_texto_dinamico">#5050E7</color>
+</resources>
