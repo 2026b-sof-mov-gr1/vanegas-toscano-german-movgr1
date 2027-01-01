@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +27,20 @@ val RedSoftBg = Color(0xFFFFEBEE)
 val GrayBg = Color(0xFFF4F6F8)
 val GrayBorder = Color(0xFFE0E4E8)
 val TextSecondary = Color(0xFF5F6B7A)
+
+/** Barra superior verde con botón de volver. */
+@Composable
+fun BackHeader(title: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(GreenPrimary).padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color.White)
+        }
+        Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    }
+}
 
 @Composable
 fun StatusBadge(status: ReportStatus) {

@@ -12,6 +12,17 @@ This is a Kotlin Multiplatform project targeting Android, iOS.
     Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
     folder is the appropriate location.
 
+### Red, persistencia dual y secretos
+
+| Módulo | Dónde se abre | Código |
+|---|---|---|
+| Publicaciones (GET y PUT a JSONPlaceholder) | Perfil → Publicaciones (API REST) | `shared/src/commonMain/.../network` |
+| Interruptor SQL (Room) / NoSQL (Couchbase Lite) | Barra superior de Explorar y Mis reportes | `.../data` en `commonMain` y `androidMain` |
+| SharedPreferences, DataStore y EncryptedSharedPreferences | Perfil → Gestión de Secretos y Configuración | `.../secrets` en `commonMain` y `androidMain` |
+
+En iOS, los reportes y los secretos se guardan solo en memoria por ahora.
+La presentación del taller está en [docs](./docs).
+
 ### Running the apps
 
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
