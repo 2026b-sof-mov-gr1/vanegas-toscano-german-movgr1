@@ -2,4 +2,6 @@ package com.example.holamundokmp
 
 import androidx.compose.ui.window.ComposeUIViewController
 
-fun MainViewController() = ComposeUIViewController { App() }
+private val dependencies by lazy { inMemoryDependencies() }
+
+fun MainViewController() = ComposeUIViewController { App(dependencies) }

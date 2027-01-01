@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.holamundokmp.data.ReportsViewModel
 import com.example.holamundokmp.network.PostScreen
 
 sealed class Screen {
@@ -30,9 +33,11 @@ sealed class Screen {
 }
 
 @Composable
-fun App() {
+fun App(dependencies: AppDependencies) {
     MaterialTheme {
-        var reports by remember { mutableStateOf(initialReports) }
+        val reportsViewModel = viewModel { ReportsViewModel(dependencies.reportRepositories) }
+        val reportsState by reportsViewModel.state.collectAsStateWithLifecycle()
+        val reports = reportsState.reports
         var currentScreen by remember { mutableStateOf<Screen>(Screen.Explore) }
         var showFiltersDialog by remember { mutableStateOf(false) }
         var reportToDelete by remember { mutableStateOf<Report?>(null) }
@@ -87,7 +92,8 @@ fun App() {
             Box(Modifier.padding(padding).fillMaxSize()) {
                 when (val screen = currentScreen) {
                     Screen.Explore -> ExploreScreen(
-                        reports = reports,
+                        state = reportsState,
+                        onStorageChange = reportsViewModel::selectStorage,
                         selectedStatuses = activeStatuses,
                         selectedCategories = activeCategories,
                         onReportClick = { currentScreen = Screen.Detail(it) },
@@ -95,11 +101,12 @@ fun App() {
                         onCreateClick = { currentScreen = Screen.Form(null) }
                     )
                     Screen.Map -> MapScreen(
-                        reports = reports,
+                        state = reportsState,
                         onReportClick = { currentScreen = Screen.Detail(it) }
                     )
                     Screen.MyReports -> MyReportsScreen(
-                        reports = reports,
+                        state = reportsState,
+                        onStorageChange = reportsViewModel::selectStorage,
                         onReportClick = { currentScreen = Screen.Detail(it) }
                     )
                     Screen.Profile -> ProfileScreen(
@@ -111,29 +118,29 @@ fun App() {
                         onBack = { currentScreen = Screen.Explore },
                         onSave = { cat, desc, loc, hasPhoto ->
                             if (screen.report == null) {
-                                val newId = (reports.maxOfOrNull { it.id } ?: 0) + 1
                                 val newReport = Report(
-                                    id = newId,
+                                    id = "",
                                     category = cat,
                                     description = desc,
                                     location = loc,
                                     distance = "20 m",
-                                    timeAgo = "Hace un momento",
+                                    createdAt = nowMillis(),
                                     status = ReportStatus.RECIBIDO,
                                     usuarioId = CURRENT_USER_ID,
                                     hasPhoto = hasPhoto,
                                     mapXFraction = 0.55f,
                                     mapYFraction = 0.32f
                                 )
-                                reports = listOf(newReport) + reports
-                                currentScreen = Screen.Confirmation(isUpdate = false)
-                            } else {
-                                reports = reports.map {
-                                    if (it.id == screen.report.id) {
-                                        it.copy(category = cat, description = desc, location = loc, hasPhoto = hasPhoto)
-                                    } else it
+                                reportsViewModel.insert(newReport) {
+                                    currentScreen = Screen.Confirmation(isUpdate = false)
                                 }
-                                currentScreen = Screen.Confirmation(isUpdate = true)
+                            } else {
+                                val edited = screen.report.copy(
+                                    category = cat, description = desc, location = loc, hasPhoto = hasPhoto
+                                )
+                                reportsViewModel.update(edited) {
+                                    currentScreen = Screen.Confirmation(isUpdate = true)
+                                }
                             }
                         }
                     )
@@ -169,9 +176,8 @@ fun App() {
                 confirmButton = {
                     Button(
                         onClick = {
-                            reports = reports.filterNot { it.id == report.id }
                             reportToDelete = null
-                            currentScreen = Screen.Explore
+                            reportsViewModel.delete(report.id) { currentScreen = Screen.Explore }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RedDanger),
                         shape = RoundedCornerShape(10.dp)
@@ -182,6 +188,17 @@ fun App() {
                         onClick = { reportToDelete = null },
                         shape = RoundedCornerShape(10.dp)
                     ) { Text("Cancelar", color = Color.Black) }
+                }
+            )
+        }
+
+        reportsState.error?.let { message ->
+            AlertDialog(
+                onDismissRequest = reportsViewModel::dismissError,
+                title = { Text("Error de almacenamiento", fontWeight = FontWeight.Bold) },
+                text = { Text(message) },
+                confirmButton = {
+                    TextButton(onClick = reportsViewModel::dismissError) { Text("Aceptar", color = GreenPrimary) }
                 }
             )
         }

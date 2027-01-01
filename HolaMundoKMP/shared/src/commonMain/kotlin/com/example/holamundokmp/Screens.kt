@@ -23,11 +23,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.holamundokmp.data.ReportsUiState
+import com.example.holamundokmp.data.StorageBanner
+import com.example.holamundokmp.data.StorageSwitch
+import com.example.holamundokmp.data.StorageType
 
 // 1. EXPLORAR (Listar - Read)
 @Composable
 fun ExploreScreen(
-    reports: List<Report>,
+    state: ReportsUiState,
+    onStorageChange: (StorageType) -> Unit,
     selectedStatuses: Set<ReportStatus>,
     selectedCategories: Set<ReportCategory>,
     onReportClick: (Report) -> Unit,
@@ -37,7 +42,7 @@ fun ExploreScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedChip by remember { mutableStateOf("Todos") }
 
-    val filtered = reports.filter { report ->
+    val filtered = state.reports.filter { report ->
         val matchesSearch = searchQuery.isBlank() ||
                 report.category.label.contains(searchQuery, ignoreCase = true) ||
                 report.location.contains(searchQuery, ignoreCase = true) ||
@@ -75,7 +80,7 @@ fun ExploreScreen(
                         Text("Mi barrio", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
-                    Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = Color.White)
+                    StorageSwitch(state.storage, onStorageChange)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -108,6 +113,8 @@ fun ExploreScreen(
                 )
             }
 
+            StorageBanner(state.storage, state.reports.size)
+
             // Chips rápidos
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -128,7 +135,9 @@ fun ExploreScreen(
                 }
             }
 
-            if (filtered.isEmpty()) {
+            if (state.isLoading) {
+                LoadingReports()
+            } else if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No se encontraron reportes con esos filtros.", color = TextSecondary)
                 }
@@ -153,6 +162,13 @@ fun ExploreScreen(
         ) {
             Icon(Icons.Default.Add, contentDescription = "Nuevo reporte", modifier = Modifier.size(28.dp))
         }
+    }
+}
+
+@Composable
+private fun LoadingReports() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = GreenPrimary)
     }
 }
 
@@ -512,9 +528,13 @@ private fun TimelineStep(title: String, subtitle: String, completed: Boolean, is
 
 // 6. MIS REPORTES (Con pestañas Mis reportes e Historial)
 @Composable
-fun MyReportsScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
+fun MyReportsScreen(
+    state: ReportsUiState,
+    onStorageChange: (StorageType) -> Unit,
+    onReportClick: (Report) -> Unit
+) {
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mis reportes, 1 = Historial
-    val myReports = reports.filter { it.usuarioId == CURRENT_USER_ID }
+    val myReports = state.reports.filter { it.usuarioId == CURRENT_USER_ID }
     val displayed = if (selectedTab == 0) {
         myReports.filter { it.status != ReportStatus.RESUELTO }
     } else {
@@ -522,9 +542,15 @@ fun MyReportsScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(GrayBg)) {
-        Box(Modifier.fillMaxWidth().background(GreenPrimary).padding(16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().background(GreenPrimary).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text("Mis reportes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            StorageSwitch(state.storage, onStorageChange)
         }
+        StorageBanner(state.storage, myReports.size)
 
         // Pestañas tipo píldora
         Row(
@@ -546,7 +572,9 @@ fun MyReportsScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
             }
         }
 
-        if (displayed.isEmpty()) {
+        if (state.isLoading) {
+            LoadingReports()
+        } else if (displayed.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     if (selectedTab == 0) "No tienes reportes activos." else "No tienes reportes resueltos en el historial.",
@@ -568,13 +596,15 @@ fun MyReportsScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
 
 // 7. MAPA DE REPORTES (Pines interactivos por categoría)
 @Composable
-fun MapScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
+fun MapScreen(state: ReportsUiState, onReportClick: (Report) -> Unit) {
+    val reports = state.reports
     var selectedReport by remember(reports) { mutableStateOf(reports.firstOrNull()) }
 
     Column(Modifier.fillMaxSize().background(GrayBg)) {
         Box(Modifier.fillMaxWidth().background(GreenPrimary).padding(16.dp)) {
             Text("Mapa de reportes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
+        StorageBanner(state.storage, reports.size)
 
         BoxWithConstraints(
             Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE6ECEF))
