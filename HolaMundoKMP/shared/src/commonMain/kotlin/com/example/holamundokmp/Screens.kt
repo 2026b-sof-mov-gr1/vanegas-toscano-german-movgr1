@@ -629,11 +629,11 @@ fun MapScreen(reports: List<Report>, onReportClick: (Report) -> Unit) {
 
 // 9. PERFIL
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onOpenPosts: () -> Unit) {
     var notifications by remember { mutableStateOf(true) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
 
-    Column(Modifier.fillMaxSize().background(GrayBg)) {
+    Column(Modifier.fillMaxSize().background(GrayBg).verticalScroll(rememberScrollState())) {
         Column(
             Modifier.fillMaxWidth().background(GreenPrimary).padding(vertical = 26.dp, horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -670,6 +670,8 @@ fun ProfileScreen() {
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = GreenPrimary)
                     )
                 }
+                HorizontalDivider(color = GrayBorder)
+                ProfileRow(Icons.Default.Cloud, "Publicaciones (API REST)", onOpenPosts)
                 HorizontalDivider(color = GrayBorder)
                 ProfileRow(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte") { infoMessage = "Soporte: soporte@mibarrio.ec" }
                 HorizontalDivider(color = GrayBorder)

@@ -16,12 +16,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.holamundokmp.network.PostScreen
 
 sealed class Screen {
     data object Explore : Screen()
     data object Map : Screen()
     data object MyReports : Screen()
     data object Profile : Screen()
+    data object Posts : Screen()
     data class Form(val report: Report? = null) : Screen()
     data class Detail(val report: Report) : Screen()
     data class Confirmation(val isUpdate: Boolean) : Screen()
@@ -100,7 +102,10 @@ fun App() {
                         reports = reports,
                         onReportClick = { currentScreen = Screen.Detail(it) }
                     )
-                    Screen.Profile -> ProfileScreen()
+                    Screen.Profile -> ProfileScreen(
+                        onOpenPosts = { currentScreen = Screen.Posts }
+                    )
+                    Screen.Posts -> PostScreen(onBack = { currentScreen = Screen.Profile })
                     is Screen.Form -> ReportFormScreen(
                         existingReport = screen.report,
                         onBack = { currentScreen = Screen.Explore },
