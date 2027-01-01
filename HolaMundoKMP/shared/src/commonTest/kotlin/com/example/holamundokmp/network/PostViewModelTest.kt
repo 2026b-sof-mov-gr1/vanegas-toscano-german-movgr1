@@ -20,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -56,8 +57,12 @@ class PostViewModelTest {
         viewModel.onIdChange("7")
         viewModel.fetch()
         val fetched = awaitResult()
-        assertEquals("original", fetched.title)
-        assertEquals("texto", fetched.body)
+        // El formulario muestra un ejemplo legible, pero se conserva la respuesta real del servidor.
+        val example = Post(7, 1, "original", "texto").withExampleText()
+        assertEquals(Post(7, 1, "original", "texto"), fetched.post)
+        assertEquals(example.title, fetched.title)
+        assertEquals(example.body, fetched.body)
+        assertTrue(fetched.showsExample)
 
         viewModel.onTitleChange("modificado")
         assertNull(viewModel.state.value.success)
@@ -65,7 +70,8 @@ class PostViewModelTest {
         viewModel.onIdChange("50")
         viewModel.update()
         val updated = awaitResult()
-        assertEquals(Post(7, 1, "modificado", "texto"), updated.post)
+        assertEquals(Post(7, 1, "modificado", example.body), updated.post)
+        assertFalse(updated.showsExample)
         assertTrue("200" in assertNotNull(updated.success))
     }
 

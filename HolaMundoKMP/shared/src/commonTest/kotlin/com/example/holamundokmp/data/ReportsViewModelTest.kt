@@ -27,7 +27,6 @@ class ReportsViewModelTest {
         category = ReportCategory.BACHE,
         description = description,
         location = "Calle",
-        distance = "20 m",
         createdAt = 0,
         status = ReportStatus.RECIBIDO,
         usuarioId = CURRENT_USER_ID

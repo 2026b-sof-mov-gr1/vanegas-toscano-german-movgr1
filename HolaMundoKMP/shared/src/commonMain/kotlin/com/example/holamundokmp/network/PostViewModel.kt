@@ -13,8 +13,10 @@ enum class PostRequest { GET, PUT }
 
 data class PostUiState(
     val idInput: String = "",
-    /** Última versión del post devuelta por el servidor. */
+    /** Última versión del post devuelta por el servidor, sin modificar. */
     val post: Post? = null,
+    /** True si el formulario muestra un texto de ejemplo en vez del que devolvió el GET. */
+    val showsExample: Boolean = false,
     val title: String = "",
     val body: String = "",
     /** Petición en tránsito; null si no hay ninguna. */
@@ -67,11 +69,14 @@ class PostViewModel(private val api: PostsApi) : ViewModel() {
             try {
                 val (status, post) = call()
                 val action = if (type == PostRequest.GET) "Publicación obtenida" else "Publicación actualizada"
+                // El PUT devuelve lo que se envió, así que se muestra tal cual.
+                val shown = if (type == PostRequest.GET) post.withExampleText() else post
                 _state.update {
                     it.copy(
                         post = post,
-                        title = post.title,
-                        body = post.body,
+                        showsExample = type == PostRequest.GET,
+                        title = shown.title,
+                        body = shown.body,
                         inFlight = null,
                         success = "${type.name} /posts/${post.id} → HTTP $status. $action."
                     )

@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.holamundokmp.data.ReportsViewModel
+import com.example.holamundokmp.map.MapScreen
+import com.example.holamundokmp.map.TileStore
 import com.example.holamundokmp.network.PostScreen
 import com.example.holamundokmp.secrets.SecretsScreen
 
@@ -40,6 +42,7 @@ fun App(dependencies: AppDependencies) {
         val reportsViewModel = viewModel { ReportsViewModel(dependencies.reportRepositories) }
         val reportsState by reportsViewModel.state.collectAsStateWithLifecycle()
         val reports = reportsState.reports
+        val tiles = remember { TileStore(dependencies.tileClient) }
         var currentScreen by remember { mutableStateOf<Screen>(Screen.Explore) }
         var showFiltersDialog by remember { mutableStateOf(false) }
         var reportToDelete by remember { mutableStateOf<Report?>(null) }
@@ -104,6 +107,7 @@ fun App(dependencies: AppDependencies) {
                     )
                     Screen.Map -> MapScreen(
                         state = reportsState,
+                        tiles = tiles,
                         onReportClick = { currentScreen = Screen.Detail(it) }
                     )
                     Screen.MyReports -> MyReportsScreen(
@@ -122,28 +126,27 @@ fun App(dependencies: AppDependencies) {
                     )
                     is Screen.Form -> ReportFormScreen(
                         existingReport = screen.report,
+                        tiles = tiles,
                         onBack = { currentScreen = Screen.Explore },
-                        onSave = { cat, desc, loc, hasPhoto ->
+                        onSave = { cat, desc, loc, hasPhoto, point ->
                             if (screen.report == null) {
                                 val newReport = Report(
                                     id = "",
                                     category = cat,
                                     description = desc,
                                     location = loc,
-                                    distance = "20 m",
                                     createdAt = nowMillis(),
                                     status = ReportStatus.RECIBIDO,
                                     usuarioId = CURRENT_USER_ID,
                                     hasPhoto = hasPhoto,
-                                    mapXFraction = 0.55f,
-                                    mapYFraction = 0.32f
+                                    point = point
                                 )
                                 reportsViewModel.insert(newReport) {
                                     currentScreen = Screen.Confirmation(isUpdate = false)
                                 }
                             } else {
                                 val edited = screen.report.copy(
-                                    category = cat, description = desc, location = loc, hasPhoto = hasPhoto
+                                    category = cat, description = desc, location = loc, hasPhoto = hasPhoto, point = point
                                 )
                                 reportsViewModel.update(edited) {
                                     currentScreen = Screen.Confirmation(isUpdate = true)

@@ -10,6 +10,8 @@ import com.couchbase.lite.MutableDocument
 import com.example.holamundokmp.Report
 import com.example.holamundokmp.ReportCategory
 import com.example.holamundokmp.ReportStatus
+import com.example.holamundokmp.legacyPoint
+import com.example.holamundokmp.map.GeoPoint
 import com.example.holamundokmp.sampleNoSqlReports
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -76,30 +78,33 @@ private fun MutableDocument.fill(report: Report): MutableDocument = apply {
     setString("category", report.category.name)
     setString("description", report.description)
     setString("location", report.location)
-    setString("distance", report.distance)
     setLong("createdAt", report.createdAt)
     setString("status", report.status.name)
     setString("usuarioId", report.usuarioId)
     setBoolean("hasPhoto", report.hasPhoto)
     setDictionary(
         "map",
-        MutableDictionary().setFloat("x", report.mapXFraction).setFloat("y", report.mapYFraction)
+        MutableDictionary().setDouble("lat", report.point.latitude).setDouble("lon", report.point.longitude)
     )
 }
 
 private fun Dictionary.toReport(id: String): Report {
     val map = getDictionary("map")
+    val description = getString("description").orEmpty()
     return Report(
         id = id,
         category = ReportCategory.valueOf(getString("category")!!),
-        description = getString("description").orEmpty(),
+        description = description,
         location = getString("location").orEmpty(),
-        distance = getString("distance").orEmpty(),
         createdAt = getLong("createdAt"),
         status = ReportStatus.valueOf(getString("status")!!),
         usuarioId = getString("usuarioId").orEmpty(),
         hasPhoto = getBoolean("hasPhoto"),
-        mapXFraction = map?.getFloat("x") ?: 0.5f,
-        mapYFraction = map?.getFloat("y") ?: 0.5f
+        // Sin esquema no hay migración: los documentos antiguos se convierten al leerlos.
+        point = if (map != null && map.contains("lat")) {
+            GeoPoint(map.getDouble("lat"), map.getDouble("lon"))
+        } else {
+            legacyPoint(description, map?.getFloat("x") ?: 0.5f, map?.getFloat("y") ?: 0.5f)
+        }
     )
 }
