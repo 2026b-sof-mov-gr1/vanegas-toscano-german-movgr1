@@ -84,6 +84,13 @@ fun PostScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (state.showsExample) {
+                    Text(
+                        "Texto de ejemplo. El servidor respondió con el relleno «${post.title}».",
+                        color = TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
                 RequestButton(
                     "Actualizar",
                     loading = state.inFlight == PostRequest.PUT,
