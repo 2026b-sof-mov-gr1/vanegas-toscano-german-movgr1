@@ -19,7 +19,10 @@ This is a Kotlin Multiplatform project targeting Android, iOS.
 | Publicaciones (GET y PUT a JSONPlaceholder) | Perfil → Publicaciones (API REST) | `shared/src/commonMain/.../network` |
 | Interruptor SQL (Room) / NoSQL (Couchbase Lite) | Barra superior de Explorar y Mis reportes | `.../data` en `commonMain` y `androidMain` |
 | SharedPreferences, DataStore y EncryptedSharedPreferences | Perfil → Gestión de Secretos y Configuración | `.../secrets` en `commonMain` y `androidMain` |
+| Mapa interactivo de OpenStreetMap (sin clave de API) | Mapa, y selector de ubicación al crear un reporte | `shared/src/commonMain/.../map` |
 
+El mapa parte de un punto de referencia fijo en Quito; la app no usa el GPS.
+Las publicaciones muestran textos de ejemplo, porque JSONPlaceholder solo devuelve texto de relleno.
 En iOS, los reportes y los secretos se guardan solo en memoria por ahora.
 La presentación del taller está en [docs](./docs).
 

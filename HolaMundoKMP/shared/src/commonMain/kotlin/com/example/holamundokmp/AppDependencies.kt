@@ -6,11 +6,14 @@ import com.example.holamundokmp.data.StorageType
 import com.example.holamundokmp.secrets.InMemorySecretStore
 import com.example.holamundokmp.secrets.SecretStorage
 import com.example.holamundokmp.secrets.SecretStore
+import io.ktor.client.HttpClient
 
 /** Servicios que cada plataforma construye con sus propias APIs. */
 class AppDependencies(
     val reportRepositories: Map<StorageType, ReportRepository>,
-    val secretStores: Map<SecretStorage, SecretStore>
+    val secretStores: Map<SecretStorage, SecretStore>,
+    /** Cliente HTTP que descarga las imágenes del mapa. */
+    val tileClient: HttpClient = HttpClient()
 )
 
 /** Dependencias en memoria para iOS y vistas previas: los datos se pierden al cerrar la app. */

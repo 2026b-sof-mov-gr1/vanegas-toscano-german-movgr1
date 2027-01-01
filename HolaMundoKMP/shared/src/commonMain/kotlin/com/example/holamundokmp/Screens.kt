@@ -27,6 +27,11 @@ import com.example.holamundokmp.data.ReportsUiState
 import com.example.holamundokmp.data.StorageBanner
 import com.example.holamundokmp.data.StorageSwitch
 import com.example.holamundokmp.data.StorageType
+import com.example.holamundokmp.map.GeoPoint
+import com.example.holamundokmp.map.LocationPicker
+import com.example.holamundokmp.map.MapState
+import com.example.holamundokmp.map.REFERENCE_LOCATION
+import com.example.holamundokmp.map.TileStore
 
 // 1. EXPLORAR (Listar - Read)
 @Composable
@@ -50,7 +55,7 @@ fun ExploreScreen(
 
         val matchesChip = when (selectedChip) {
             "Resueltos" -> report.status == ReportStatus.RESUELTO
-            "Cerca de mí" -> report.distance.filter { it.isDigit() }.toIntOrNull()?.let { it <= 400 } ?: true
+            "Cerca de mí" -> report.distanceMeters <= 400
             else -> true
         }
 
@@ -226,13 +231,15 @@ fun ReportCard(report: Report, showLocation: Boolean = false, onClick: () -> Uni
 @Composable
 fun ReportFormScreen(
     existingReport: Report?,
+    tiles: TileStore,
     onBack: () -> Unit,
-    onSave: (ReportCategory, String, String, Boolean) -> Unit
+    onSave: (ReportCategory, String, String, Boolean, GeoPoint) -> Unit
 ) {
     var category by remember { mutableStateOf(existingReport?.category) }
     var hasPhoto by remember { mutableStateOf(existingReport?.hasPhoto ?: false) }
     var description by remember { mutableStateOf(existingReport?.description ?: "") }
-    var location by remember { mutableStateOf(existingReport?.location ?: "Av. América y Calle Río Verde") }
+    var location by remember { mutableStateOf(existingReport?.location ?: "") }
+    val mapState = remember { MapState(existingReport?.point ?: REFERENCE_LOCATION, zoom = 16.0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().background(Color.White)) {
@@ -359,11 +366,16 @@ fun ReportFormScreen(
                     location = it
                     errorMessage = null
                 },
+                placeholder = { Text("Calle, intersección o referencia") },
                 leadingIcon = { Icon(Icons.Default.LocationOn, null, tint = GreenPrimary) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(8.dp))
+            Text("Arrastra el mapa hasta que el marcador señale el lugar.", color = TextSecondary, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            LocationPicker(mapState, tiles, Modifier.fillMaxWidth().height(220.dp))
 
             if (errorMessage != null) {
                 Spacer(Modifier.height(10.dp))
@@ -378,7 +390,7 @@ fun ReportFormScreen(
                         !hasPhoto -> errorMessage = "Debes agregar una fotografía del problema."
                         description.isBlank() -> errorMessage = "La descripción es obligatoria."
                         location.isBlank() -> errorMessage = "La ubicación es obligatoria."
-                        else -> onSave(category!!, description.trim(), location.trim(), hasPhoto)
+                        else -> onSave(category!!, description.trim(), location.trim(), hasPhoto, mapState.center)
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
@@ -589,69 +601,6 @@ fun MyReportsScreen(
                 items(displayed, key = { it.id }) { report ->
                     ReportCard(report = report, showLocation = true, onClick = { onReportClick(report) })
                 }
-            }
-        }
-    }
-}
-
-// 7. MAPA DE REPORTES (Pines interactivos por categoría)
-@Composable
-fun MapScreen(state: ReportsUiState, onReportClick: (Report) -> Unit) {
-    val reports = state.reports
-    var selectedReport by remember(reports) { mutableStateOf(reports.firstOrNull()) }
-
-    Column(Modifier.fillMaxSize().background(GrayBg)) {
-        Box(Modifier.fillMaxWidth().background(GreenPrimary).padding(16.dp)) {
-            Text("Mapa de reportes", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        StorageBanner(state.storage, reports.size)
-
-        BoxWithConstraints(
-            Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE6ECEF))
-        ) {
-            val mapW = maxWidth
-            val mapH = maxHeight
-
-            // Calles simuladas para contexto visual
-            Box(Modifier.fillMaxWidth().height(12.dp).offset(y = mapH * 0.35f).background(Color.White))
-            Box(Modifier.fillMaxWidth().height(10.dp).offset(y = mapH * 0.68f).background(Color.White))
-            Box(Modifier.fillMaxHeight().width(12.dp).offset(x = mapW * 0.48f).background(Color.White))
-
-            // Punto azul de ubicación del usuario
-            Box(
-                Modifier
-                    .offset(x = mapW * 0.48f - 12.dp, y = mapH * 0.52f - 12.dp)
-                    .size(24.dp)
-                    .background(Color(0x331565C0), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(Modifier.size(12.dp).background(Color(0xFF1565C0), CircleShape).border(2.dp, Color.White, CircleShape))
-            }
-
-            // Pines interactivos de reportes
-            reports.forEach { report ->
-                val isSelected = selectedReport?.id == report.id
-                Box(
-                    modifier = Modifier
-                        .offset(x = mapW * report.mapXFraction - 20.dp, y = mapH * report.mapYFraction - 20.dp)
-                        .size(if (isSelected) 46.dp else 38.dp)
-                        .shadow(4.dp, CircleShape)
-                        .background(report.category.pinColor, CircleShape)
-                        .border(if (isSelected) 3.dp else 2.dp, Color.White, CircleShape)
-                        .clickable { selectedReport = report },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(report.category.icon, contentDescription = report.category.label, tint = Color.White, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-
-        // Tarjeta inferior del reporte seleccionado
-        Column(Modifier.fillMaxWidth().background(Color.White).padding(14.dp)) {
-            Text("Reportes cercanos", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Spacer(Modifier.height(8.dp))
-            selectedReport?.let { report ->
-                ReportCard(report = report, onClick = { onReportClick(report) })
             }
         }
     }
