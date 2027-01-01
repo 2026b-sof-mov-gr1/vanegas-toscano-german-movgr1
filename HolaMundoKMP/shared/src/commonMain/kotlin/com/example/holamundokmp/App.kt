@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.holamundokmp.data.ReportsViewModel
 import com.example.holamundokmp.network.PostScreen
+import com.example.holamundokmp.secrets.SecretsScreen
 
 sealed class Screen {
     data object Explore : Screen()
@@ -27,6 +28,7 @@ sealed class Screen {
     data object MyReports : Screen()
     data object Profile : Screen()
     data object Posts : Screen()
+    data object Secrets : Screen()
     data class Form(val report: Report? = null) : Screen()
     data class Detail(val report: Report) : Screen()
     data class Confirmation(val isUpdate: Boolean) : Screen()
@@ -110,9 +112,14 @@ fun App(dependencies: AppDependencies) {
                         onReportClick = { currentScreen = Screen.Detail(it) }
                     )
                     Screen.Profile -> ProfileScreen(
-                        onOpenPosts = { currentScreen = Screen.Posts }
+                        onOpenPosts = { currentScreen = Screen.Posts },
+                        onOpenSecrets = { currentScreen = Screen.Secrets }
                     )
                     Screen.Posts -> PostScreen(onBack = { currentScreen = Screen.Profile })
+                    Screen.Secrets -> SecretsScreen(
+                        stores = dependencies.secretStores,
+                        onBack = { currentScreen = Screen.Profile }
+                    )
                     is Screen.Form -> ReportFormScreen(
                         existingReport = screen.report,
                         onBack = { currentScreen = Screen.Explore },

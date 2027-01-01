@@ -48,6 +48,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.room.runtime)
             implementation(libs.couchbase.lite)
+            implementation(libs.androidx.datastore.preferences)
+            implementation(libs.androidx.security.crypto)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

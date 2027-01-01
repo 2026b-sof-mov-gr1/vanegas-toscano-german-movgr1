@@ -659,7 +659,7 @@ fun MapScreen(state: ReportsUiState, onReportClick: (Report) -> Unit) {
 
 // 9. PERFIL
 @Composable
-fun ProfileScreen(onOpenPosts: () -> Unit) {
+fun ProfileScreen(onOpenPosts: () -> Unit, onOpenSecrets: () -> Unit) {
     var notifications by remember { mutableStateOf(true) }
     var infoMessage by remember { mutableStateOf<String?>(null) }
 
@@ -702,6 +702,8 @@ fun ProfileScreen(onOpenPosts: () -> Unit) {
                 }
                 HorizontalDivider(color = GrayBorder)
                 ProfileRow(Icons.Default.Cloud, "Publicaciones (API REST)", onOpenPosts)
+                HorizontalDivider(color = GrayBorder)
+                ProfileRow(Icons.Default.Lock, "Gestión de Secretos y Configuración", onOpenSecrets)
                 HorizontalDivider(color = GrayBorder)
                 ProfileRow(Icons.AutoMirrored.Filled.HelpOutline, "Ayuda y soporte") { infoMessage = "Soporte: soporte@mibarrio.ec" }
                 HorizontalDivider(color = GrayBorder)
